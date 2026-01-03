@@ -437,6 +437,14 @@ export function match<P extends ParamData>(
     options;
   const { regexp, keys } = pathToRegexp(path, options);
 
+  if (keys.length === 0) {
+    return function match(input: string) {
+      const m = regexp.exec(input);
+      if (!m) return false;
+      return { path: m[0], params: Object.create(null) };
+    };
+  }
+
   const decoders = keys.map((key) => {
     if (decode === false) return NOOP_VALUE;
     if (key.type === "param") return decode;
@@ -450,12 +458,13 @@ export function match<P extends ParamData>(
     const path = m[0];
     const params = Object.create(null);
 
-    for (let i = 1; i < m.length; i++) {
-      if (m[i] === undefined) continue;
+    for (let i = 0; i < m.length; i++) {
+      const value = m[i + 1];
+      if (value === undefined) continue;
 
-      const key = keys[i - 1];
-      const decoder = decoders[i - 1];
-      params[key.name] = decoder(m[i]);
+      const key = keys[i];
+      const decoder = decoders[i];
+      params[key.name] = decoder(value);
     }
 
     return { path, params };
